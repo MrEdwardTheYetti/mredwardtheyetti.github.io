@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Fire Medicine</title>
+<meta name="claude:search" content="A short browser history game about the discovery of gunpowder in Tang and Song dynasty China. You mix an accidental alchemy discovery, gather saltpeter, sulfur and charcoal, craft fireworks, and launch them at a Lantern Festival, then read sourced credits. Similar to an educational clicker or interactive history lesson.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Patrick+Hand&family=Fredoka:wght@500;700&display=swap">
+<style>
+:root{--ink:#1c1210;--paper:#f3e8d0;--seal:#b8281c;--gold:#e0ac3f;--dim:#8a7a62;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#1c1210;--paper:#f3e8d0;--seal:#b8281c;--gold:#e0ac3f;--dim:#8a7a62}}
+:root[data-theme="dark"]{--ink:#1c1210;--paper:#f3e8d0;--seal:#b8281c;--gold:#e0ac3f;--dim:#8a7a62}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;min-height:100vh;background:var(--ink);color:var(--paper);font:20px/1.55 Spectral,Georgia,serif;transition:background .4s}
+#app{max-width:44rem;margin:0 auto;padding:2rem 1.25rem 3rem;display:flex;flex-direction:column;gap:1.1rem;min-height:100vh;justify-content:center}
+h1,h2{font-family:"Ma Shan Zheng",Georgia,serif;font-weight:400;margin:0;line-height:1.1;color:var(--gold)}
+h1{font-size:clamp(2.6rem,9vw,4.5rem)} h2{font-size:clamp(1.8rem,6vw,2.6rem)}
+.hero{font:clamp(7rem,32vw,13rem)/1 "Ma Shan Zheng",serif;color:var(--seal);text-shadow:0 0 40px #e0652a88;margin:0}
+p{margin:0;max-width:38rem} .dim{color:var(--dim)} .fb{min-height:3.2em;color:var(--gold)}
+.row{display:flex;flex-wrap:wrap;gap:.7rem}
+button{font:600 1rem Spectral,Georgia,serif;color:var(--paper);background:var(--seal);border:2px solid var(--gold);border-radius:3px;padding:.8rem 1.2rem;cursor:pointer;min-height:44px}
+button:hover{filter:brightness(1.15)} button:focus-visible{outline:3px solid var(--paper);outline-offset:2px}
+button:disabled{opacity:.35;cursor:not-allowed}
+button.on{background:var(--gold);color:var(--ink)}
+button.alt{background:#4a3a2e}
+.stat{font-size:1.15rem;color:var(--gold)}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+#hud{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);padding:1rem;text-align:center;pointer-events:none}
+#hud button{pointer-events:auto;margin-top:.6rem}
+.cred{max-height:68vh;overflow-y:auto;padding-right:.8rem;border-top:1px solid var(--dim);border-bottom:1px solid var(--dim)}
+.cred h3{font-family:"Ma Shan Zheng",Georgia,serif;font-weight:400;color:var(--gold);font-size:1.5rem;margin:1.2rem 0 .3rem}
+.cred p{margin-bottom:.4rem} .cred small{display:block;color:var(--dim);font-size:.85rem;line-height:1.4}
+.cred a{color:var(--gold);word-break:break-all}
+#rs{position:fixed;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom,0px));z-index:10;padding:.5rem .9rem;font-size:.9rem;background:#4a3a2e}
+:root:not([data-theme="light"]),:root[data-theme="dark"],:root{--ink:#fff;--paper:#22306b;--seal:#2f7de1;--gold:#ff5a1f;--dim:#6b6b8a}
+body{font:22px/1.5 "Patrick Hand","Comic Sans MS",cursive;color:#22306b;background:linear-gradient(90deg,transparent 2.5rem,#f4a1a1 2.5rem,#f4a1a1 2.6rem,transparent 2.6rem),repeating-linear-gradient(transparent,transparent 31px,#bcd8f5 31px,#bcd8f5 32px),#fffef5 !important}
+h1,h2,.cred h3{font-family:Fredoka,"Comic Sans MS",sans-serif;font-weight:700;text-decoration:underline wavy #ffd93d;text-underline-offset:6px}
+h1{transform:rotate(-1.5deg)} .hero{color:#e63946;text-shadow:3px 3px 0 #ffd93d;transform:rotate(-4deg)}
+button{font-family:Fredoka,"Comic Sans MS",sans-serif;font-weight:500;color:#fff;border:3px solid #22306b;border-radius:14px;box-shadow:3px 3px 0 #22306b}
+button:nth-child(odd){transform:rotate(-1.5deg)} button:nth-child(even){transform:rotate(1.2deg)}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #22306b}
+button.alt{background:#ffd93d;color:#22306b} button.on{background:#ff5a1f;color:#fff}
+#rs{background:#e63946;color:#fff} .stat,.fb{color:#d6336c;font-weight:700}
+#hud{color:#fff} .cred{background:#ffffffaa;border-color:#22306b;padding:0 1rem}
+@media (prefers-reduced-motion:reduce){body{transition:none}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<button id="rs" onclick="restart()" aria-label="Restart the game">↻ Restart</button>
+<script>
+var S={sp:0,su:0,ch:0,gp:0,mix:50,cr:[0,0,0]},shelf=new Set(),queue=[],FW=["Firecracker","Fire Arrow","Peony Burst"],raf=0;
+var NEED={sp:9,su:3,ch:3},$=function(id){return document.getElementById(id)};
+function show(html,bg){cancelAnimationFrame(raf);var c=$("cv");if(c)c.remove();var h=$("hud");if(h)h.remove();
+  $("app").style.display="flex";$("app").innerHTML=html;document.body.style.background=bg||"#1c1210";window.scrollTo(0,0)}
+
+function intro(){show('<div class="hero">火药</div><h1>The Fire Medicine</h1><p>You are a Tang-dynasty alchemist searching for the elixir of life. What you find will change the world and light up the night sky.</p><div class="row"><button onclick="lab()">Begin</button></div>',"#2a0d0a")}
+
+function restart(){S={sp:0,su:0,ch:0,gp:0,mix:50,cr:[0,0,0]};shelf.clear();queue=[];P=[];R=[];onresize=null;intro()}
+function lab(){shelf.clear();var it=["Saltpeter","Sulfur","Charcoal","Honey","Realgar","Birthwort herb","Cinnabar"];
+  show('<h2>Tang dynasty, 9th century: the alchemist’s lab</h2><p>Pick ingredients from the shelf, then heat the pot. Can you make the elixir of life?</p><p class="dim">Hint: try saltpeter, sulfur and a fuel such as charcoal.</p><div class="row">'+
+  it.map(function(n){return '<button class="alt" onclick="tog(this)">'+n+'</button>'}).join("")+
+  '</div><p class="fb" id="fb"></p><div class="row"><button onclick="heat()">Heat the pot</button></div>',"#1d1424")}
+function tog(b){var n=b.textContent;if(shelf.has(n)){shelf.delete(n);b.className="alt"}else{shelf.add(n);b.className="on"}}
+function heat(){var s=shelf.has("Saltpeter"),u=shelf.has("Sulfur"),f=["Charcoal","Honey","Realgar","Birthwort herb"].some(function(x){return shelf.has(x)}),fb=$("fb");
+  if(s&&u&&f)discover();else if(!shelf.size)fb.textContent="The pot is empty.";
+  else if(s&&shelf.size===1)fb.textContent="The saltpeter burns with a purple flame. Interesting, but not an elixir.";
+  else fb.textContent="The pot bubbles. Nothing dramatic, and no elixir of life. Try another combination."}
+function discover(){document.body.style.background="#fff";setTimeout(function(){
+  show('<h2>Boom! You discovered gunpowder</h2><p>Smoke and flames burst from the pot. Your hands and face are burnt and the whole workshop catches fire.</p><p>You wanted immortality and found a powder of saltpeter, sulfur and a carbon fuel that burns violently. The Chinese called it <b>huoyao</b> (火药), “fire medicine”.</p><div class="row"><button onclick="song()">Continue</button></div>',"#2b0c08")},250)}
+
+function song(){show('<h2>Northern Song dynasty, 1023</h2><p>Over the following centuries, craftsmen learned to use the flash and bang of this powder. In 1023 the Song court opens a gunpowder factory in the capital, Kaifeng, and fireworks makers want to light up the Lantern Festival.</p><p>You are hired to supply the workshop.</p><p class="dim">Did you know? During Spring Festival and Lantern Festival, fireworks were lit all night long in Kaifeng, even in the imperial palace.</p><div class="row"><button onclick="mine()">Go to work</button></div>',"#3a110d")}
+
+function mine(){S.sp=S.su=S.ch=0;
+  show('<h2>Gather materials</h2><p>Click to collect each ingredient until you reach the quota.</p><p class="dim">Did you know? Chinese people knew about saltpeter by the mid-1st century AD, long before gunpowder.</p><p class="stat" id="st"></p><div class="row"><button onclick="get(\'sp\',2+Math.floor(Math.random()*3))">Mine saltpeter (Sichuan, Shanxi, Shandong)</button><button onclick="get(\'su\',1)">Dig sulfur</button><button onclick="get(\'ch\',1)">Burn wood for charcoal</button></div><div class="row"><button id="nx" onclick="mix()">To the workshop</button></div>',"#25201a");get("sp",0)}
+function get(k,n){S[k]=Math.min(NEED[k],S[k]+n);$("st").textContent="Saltpeter "+S.sp+"/"+NEED.sp+"   Sulfur "+S.su+"/"+NEED.su+"   Charcoal "+S.ch+"/"+NEED.ch;
+  $("nx").disabled=!(S.sp>=NEED.sp&&S.su>=NEED.su&&S.ch>=NEED.ch)}
+
+function mix(){S.mix=50;
+  show('<h2>The gunpowder workshop, Kaifeng</h2><p>Early recipes used too little saltpeter. They burned fiercely but were not explosive. Adjust the saltpeter share (sulfur and charcoal make up the rest), then test your batch.</p><p class="stat" id="pc"></p><div class="row"><button class="alt" onclick="adj(-10)">− 10%</button><button class="alt" onclick="adj(10)">+ 10%</button><button onclick="testMix()">Test the mix</button></div><p class="fb" id="fb"></p><div class="row"><button id="nx" onclick="craft()" style="display:none">Make fireworks</button></div>',"#2a1912");adj(0)}
+function adj(d){S.mix=Math.max(30,Math.min(90,S.mix+d));$("pc").textContent="Saltpeter "+S.mix+"%  |  Sulfur + charcoal "+(100-S.mix)+"%"}
+function testMix(){var m=S.mix,f=$("fb");
+  if(m<60)f.textContent="Whoosh. It burns fiercely but only flares. Add more saltpeter.";
+  else if(m<70)f.textContent="Closer! A brighter flash and a little pop. A bit more saltpeter?";
+  else if(m<=80){f.textContent="Bang! A sharp flash and a loud crack. You produce 5 batches of gunpowder.";S.gp=5;$("nx").style.display="inline-block"}
+  else f.textContent="It sputters. The mix is unbalanced. Try a little less saltpeter."}
+
+function craft(){S.cr=[0,0,0];
+  show('<h2>Craft fireworks</h2><p>Each firework uses one batch of gunpowder. Make 5 for the Lantern Festival.</p><p class="dim">Did you know? Song soldiers also made gunpowder arrows: an arrow packed with a bag of powder and shot from a crossbow.</p><p class="stat" id="st"></p><div class="row"><button onclick="mk(0)">Firecracker (paper tube)</button><button onclick="mk(1)">Fire Arrow (flies upward)</button><button onclick="mk(2)">Peony Burst (big flower)</button></div><div class="row"><button id="nx" onclick="fest()">To the ceremony</button></div>',"#2a1010");mk(-1)}
+function mk(t){if(t>=0&&S.gp>0){S.gp--;S.cr[t]++}
+  $("st").textContent="Gunpowder left: "+S.gp+"   "+FW.map(function(n,i){return n+" ×"+S.cr[i]}).join("   ");$("nx").disabled=S.gp>0}
+
+var P=[],R=[],W,H,cx,stars=[],blds=[];
+function fest(){show("","#05050f");$("app").style.display="none";queue=[];S.cr.forEach(function(n,t){for(var i=0;i<n;i++)queue.push(t)});
+  queue.sort(function(){return Math.random()-.5});P=[];R=[];
+  var c=document.createElement("canvas");c.id="cv";document.body.appendChild(c);cx=c.getContext("2d");
+  var hud=document.createElement("div");hud.id="hud";hud.innerHTML='<h2>Lantern Festival, Kaifeng</h2><p id="ht" style="margin:0 auto"></p>';document.body.appendChild(hud);
+  function size(){W=c.width=innerWidth;H=c.height=innerHeight;stars=[];blds=[];
+    for(var i=0;i<80;i++)stars.push([Math.random()*W,Math.random()*H*.65,Math.random()*1.6+.5]);
+    for(var x=0;x<W;x+=W/12)blds.push([x,Math.random()*.12*H+.07*H,W/12-6])}
+  size();onresize=size;ht();
+  c.onclick=function(e){if(!queue.length)return;var t=queue.shift();R.push({x:e.clientX,y:H,tx:e.clientX,ty:e.clientY,t:t,v:t==1?22:14});ht();if(!queue.length)setTimeout(done,3000)};
+  raf=requestAnimationFrame(loop)}
+function ht(){var e=$("ht");if(e)e.textContent=queue.length?"Click the night sky to launch. Next: "+FW[queue[0]]+" ("+queue.length+" left)":""}
+function done(){var h=$("hud");if(!h)return;$("ht").textContent="The festival glows all night. Fireworks became a Song-dynasty tradition that continues today.";
+  var b=document.createElement("button");b.textContent="Credits";b.onclick=credits;h.appendChild(b)}
+var COL=["#ff4b3a","#e0ac3f","#66ccff","#ff80e6","#80ff80"];
+function burst(x,y,n,sp,col,rnd,life){for(var i=0;i<n;i++){var a=rnd?Math.random()*6.283:i/n*6.283,s=rnd?sp*(.3+Math.random()*.7):sp;
+  P.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:life,m:life,c:col})}}
+function loop(){cx.fillStyle="rgba(5,5,15,.27)";cx.fillRect(0,0,W,H);
+  cx.fillStyle="#fff";stars.forEach(function(s){cx.globalAlpha=.6;cx.fillRect(s[0],s[1],s[2],s[2])});cx.globalAlpha=1;
+  blds.forEach(function(b){cx.fillStyle="#0c0709";cx.fillRect(b[0],H-b[1],b[2],b[1]);cx.fillStyle="#e8402a";cx.fillRect(b[0]+b[2]/2-6,H-b[1]-2,12,16)});
+  R=R.filter(function(r){r.y-=r.v;cx.fillStyle="#ffe9a8";cx.fillRect(r.x-2,r.y,4,16);if(r.y>r.ty)return true;
+    var c1=COL[Math.random()*5|0],c2=COL[Math.random()*5|0];
+    if(r.t==0)for(var k=0;k<8;k++)(function(){var px=r.x+(Math.random()-.5)*120,py=r.y+(Math.random()-.5)*120;setTimeout(function(){burst(px,py,16,2.2,k%2?c1:"#e0ac3f",1,40)},k*100)})();
+    else if(r.t==1)burst(r.x,r.y,40,4.2,c1,0,80);
+    else{burst(r.x,r.y,70,5.5,c1,1,100);burst(r.x,r.y,36,3,c2,0,90)}
+    return false});
+  P=P.filter(function(p){p.vy+=.06;p.vx*=.985;p.vy*=.985;p.x+=p.vx;p.y+=p.vy;p.l--;cx.globalAlpha=Math.max(0,p.l/p.m);cx.fillStyle=p.c;cx.fillRect(p.x,p.y,3.5,3.5);return p.l>0});
+  cx.globalAlpha=1;raf=requestAnimationFrame(loop)}
+
+var C=[
+["What is gunpowder?","Gunpowder, or black powder, is the earliest known chemical explosive: a mix of sulfur, charcoal (carbon) and potassium nitrate (saltpeter). Sulfur and charcoal are the fuels and saltpeter supplies the oxygen. It has been used in guns, cannons, rockets and fireworks, and for blasting in mining, tunnels and roads.",["Wikipedia, Gunpowder|https://en.wikipedia.org/wiki/Gunpowder"]],
+["What is it made of?","A simple reaction is 2 KNO₃ + S + 3 C → K₂S + N₂ + 3 CO₂. In the medieval period the exact proportions varied widely, because recipes were found by trial and error and changed with military needs.",["Wikipedia, Gunpowder|https://en.wikipedia.org/wiki/Gunpowder"]],
+["When was it created?","The first confirmed written references are from the 9th century, in the Tang dynasty: a formula in the Taishang Shengzu Jindan Mijue (808), then about 50 years later a Daoist text describing alchemists whose experiment burned their hands, faces and even their house. It was probably an accidental byproduct of the search for an elixir of life, hence the name huoyao, “fire medicine”. The oldest recorded formulas come from the Song dynasty (Wujing zongyao, 1044).",["Wikipedia, Gunpowder|https://en.wikipedia.org/wiki/Gunpowder","Wikipedia, History of gunpowder|https://en.wikipedia.org/wiki/History_of_gunpowder","Chiculture|https://chiculture.org.hk/en/china-five-thousand-years/2747"]],
+["Who invented it?","No single genius invented it. It grew from a long history of experiments by laborers, pharmacists and alchemists in pre-modern China. Song military technicians then built weapons from it: general Wei Sheng used a chariot formation of firearms against the Jin in 1163, and Chen Gui is credited with the long bamboo gun. Knowledge later reached the Middle East (Hasan al-Rammah, 1240–1280) and Europe (Roger Bacon, 1267).",["Chiculture|https://chiculture.org.hk/en/china-five-thousand-years/2747","Wikipedia, History of gunpowder|https://en.wikipedia.org/wiki/History_of_gunpowder"]],
+["The early problem","Early formulas had too little saltpeter (about half), so the mixture was highly flammable but not explosive. Alchemists also learned to control the blasting effect of heating saltpeter with carbon.",["Wikipedia, History of gunpowder|https://en.wikipedia.org/wiki/History_of_gunpowder","Chiculture|https://chiculture.org.hk/en/china-five-thousand-years/2747"]],
+["How it strengthened Song China","Fireworks makers set up factories in Kaifeng, and fireworks became part of Spring Festival and Lantern Festival celebrations. In 1023 the Northern Song court opened a gunpowder factory there. Military engineers used gunpowder in sieges, leading to early rockets, cannons, bombs and mines.",["Chiculture|https://chiculture.org.hk/en/china-five-thousand-years/2747","Columbia University, Asia for Educators|https://afe.easia.columbia.edu/songdynasty-module/tech-gunpowder.html"]],
+["How it spread","In the 13th century the Mongols learned gunpowder weapons from the Jin and the Chinese and carried them west through Central Asia and the Middle East to Europe, where Arabs and Europeans studied and copied them.",["Chiculture|https://chiculture.org.hk/en/china-five-thousand-years/2747","AP World History notes|https://apworldhistory2012-2013.weebly.com/movement-of-gunpowder-from-east-to-west.html"]],
+["Why it was a turning point","Before gunpowder, weapons were limited by human muscle. Afterwards, designs followed tactical needs, because chemical energy could drive a projectile. Chinese scientists had used saltpeter in medicines for centuries before someone mixed it with sulfur and charcoal.",["Britannica, The gunpowder revolution|https://www.britannica.com/technology/military-technology/The-gunpowder-revolution-c-1300-1650","Live Science|https://www.livescience.com/7476-gunpowder-changed-world.html"]],
+["Its impact","Gunpowder gave the world fireworks, mining and tunneling, but it also made war far deadlier. It was sought as a medicine and became a weapon.",["ThoughtCo|https://www.thoughtco.com/invention-of-gunpowder-195160"]]];
+function credits(){show('<h2>Credits</h2><p>Game design and code: Edward Hein</p><div class="cred" tabindex="0">'+C.map(function(s){return '<h3>'+s[0]+'</h3><p>'+s[1]+'</p><small>Sources: '+s[2].map(function(x){var p=x.split("|");return '<a href="'+p[1]+'" target="_blank" rel="noopener">'+p[0]+'</a>'}).join("; ")+'</small>'}).join("")+'<h3>Thank you for playing!</h3></div><div class="row"><button onclick="intro()">Play again</button></div>',"#140d0b")}
+intro();
+</script>
+</body>
+</html>
